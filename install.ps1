@@ -328,6 +328,11 @@ $Stylesheet = @'
      */
     #customizationui-widget-panel {
       margin-inline: calc(-1 * var(--panel-box-shadow-margin, 0px)) !important;
+      /*
+       * Firefox scales a popup up from the corner at its anchor, which is at the end of the Command Bar. The bar is in
+       * the middle of the window, so it grows from the middle of its top edge.
+       */
+      --panel-animation-origin-x: 50% !important;
     }
 
     #firebar_podratic_com-BAP[open] > .toolbarbutton-badge-stack,
