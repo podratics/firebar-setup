@@ -334,6 +334,28 @@ my $STYLESHEET = <<'FIREBAR_CSS';
 }
 
 /*
+ * The launcher of Firefox, the column with its own tabs. With "Hide tabs and sidebar", Firefox lets its sidebar button and
+ * its shortcut show the launcher, and it then shows next to Firebar with the same tabs. While Firebar is open, the
+ * launcher stays hidden, so the button shows and hides only Firebar. While Firebar is closed, the launcher can show, so
+ * the user can always open a sidebar from it.
+ */
+@media -moz-pref('sidebar.verticalTabs') and -moz-pref('sidebar.visibility', 'hide-sidebar') {
+  :root:has(#sidebar-box[sidebarcommand='firebar_podratic_com-sidebar-action']:not([hidden])) {
+    --firebar-launcher: hidden !important;
+
+    #sidebar-container,
+    #sidebar-launcher-splitter {
+      display: none !important;
+    }
+  }
+}
+
+/* The launcher that Firefox hides itself. The sidebar at the edge of the window needs to know both cases. */
+:root:has(#sidebar-container[hidden]) {
+  --firebar-launcher: hidden !important;
+}
+
+/*
  * The buttons of Firefox that list its tabs and open a new one. With vertical tabs there is no tab strip, so Firefox puts
  * them in the navigation toolbar, where they repeat the sidebar of Firebar. The page that customizes the toolbar still
  * shows them, so the user can also remove them there.
@@ -415,85 +437,88 @@ my $STYLESHEET = <<'FIREBAR_CSS';
  * saves each change of the width.
  */
 @media -moz-pref('firebar.chrome.hoverReveal') {
-  #sidebar-container[hidden] ~ #sidebar-box[sidebarcommand='firebar_podratic_com-sidebar-action'] {
-    /* The strip at the edge of the window that opens the sidebar. */
-    --firebar-hot-zone: 4px;
-    --firebar-open-delay: 80ms;
-    --firebar-close-delay: 250ms;
-    --firebar-slide-duration: 180ms;
-    --firebar-hidden-position: -100%;
-
-    position: absolute !important;
-    inset-block: 0 !important;
-    inset-inline: 0 auto !important;
-    /* Firefox adds a gap for a column on the right. */
-    padding: 0 !important;
-    z-index: var(--browser-area-z-index-sidebar-expand-on-hover, 4) !important;
-    transform: translateX(var(--firebar-hidden-position)) !important;
-    transition:
-      transform var(--firebar-slide-duration) cubic-bezier(0.2, 0, 0, 1) var(--firebar-close-delay),
-      box-shadow var(--firebar-slide-duration) linear var(--firebar-close-delay) !important;
-    /* Firefox animates a panel that opens as a column. This one does not move the page. */
-    view-transition-name: none !important;
-
-    /* The scrollbar of the page is at this edge, so the strip covers less of it. */
-    &[sidebar-positionend] {
-      --firebar-hot-zone: 2px;
-      --firebar-hidden-position: 100%;
-
-      inset-inline: auto 0 !important;
-    }
-
-    &:-moz-locale-dir(rtl) {
-      --firebar-hidden-position: 100%;
-    }
-
-    &[sidebar-positionend]:-moz-locale-dir(rtl) {
+  @container style(--firebar-launcher: hidden) {
+    #sidebar-box[sidebarcommand='firebar_podratic_com-sidebar-action'] {
+      /* The strip at the edge of the window that opens the sidebar. */
+      --firebar-hot-zone: 4px;
+      --firebar-open-delay: 80ms;
+      --firebar-close-delay: 250ms;
+      --firebar-slide-duration: 180ms;
       --firebar-hidden-position: -100%;
-    }
 
-    /* The strip is a part of the panel, so the pointer on the strip is on the panel. */
-    &::before {
-      content: '' !important;
       position: absolute !important;
       inset-block: 0 !important;
-      inset-inline: 100% auto !important;
-      width: var(--firebar-hot-zone) !important;
-    }
+      inset-inline: 0 auto !important;
+      /* Firefox adds a gap for a column on the right. */
+      padding: 0 !important;
+      z-index: var(--browser-area-z-index-sidebar-expand-on-hover, 4) !important;
+      transform: translateX(var(--firebar-hidden-position)) !important;
+      transition:
+        transform var(--firebar-slide-duration) cubic-bezier(0.2, 0, 0, 1) var(--firebar-close-delay),
+        box-shadow var(--firebar-slide-duration) linear var(--firebar-close-delay) !important;
+      /* Firefox animates a panel that opens as a column. This one does not move the page. */
+      view-transition-name: none !important;
 
-    &[sidebar-positionend]::before {
-      inset-inline: auto 100% !important;
-    }
+      /* The scrollbar of the page is at this edge, so the strip covers less of it. */
+      &[sidebar-positionend] {
+        --firebar-hot-zone: 2px;
+        --firebar-hidden-position: 100%;
 
-    /* The menu of the sidebar belongs to the document in the panel, so the pointer on the menu is on the panel too. */
-    &:hover {
-      transform: none !important;
-      transition-delay: var(--firebar-open-delay) !important;
-      box-shadow: 0 0 24px rgb(0 0 0 / 0.35) !important;
-    }
+        inset-inline: auto 0 !important;
+      }
 
-    @media (prefers-reduced-motion: reduce) {
-      --firebar-slide-duration: 0s;
-    }
+      &:-moz-locale-dir(rtl) {
+        --firebar-hidden-position: 100%;
+      }
 
-    /* The splitter sizes a column. The user turns the switch off to change the width. */
-    & + #sidebar-splitter {
-      display: none !important;
+      &[sidebar-positionend]:-moz-locale-dir(rtl) {
+        --firebar-hidden-position: -100%;
+      }
+
+      /* The strip is a part of the panel, so the pointer on the strip is on the panel. */
+      &::before {
+        content: '' !important;
+        position: absolute !important;
+        inset-block: 0 !important;
+        inset-inline: 100% auto !important;
+        width: var(--firebar-hot-zone) !important;
+      }
+
+      &[sidebar-positionend]::before {
+        inset-inline: auto 100% !important;
+      }
+
+      /* The menu of the sidebar belongs to the document in the panel, so the pointer on the menu is on the panel too. */
+      &:hover {
+        transform: none !important;
+        transition-delay: var(--firebar-open-delay) !important;
+        box-shadow: 0 0 24px rgb(0 0 0 / 0.35) !important;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        --firebar-slide-duration: 0s;
+      }
+
+      /* The splitter sizes a column. The user turns the switch off to change the width. */
+      & + #sidebar-splitter {
+        display: none !important;
+      }
     }
   }
 }
 
 /* The page reaches the edge of the window, so it has no border and no rounded corner there. */
 @media -moz-pref('firebar.chrome.hoverReveal') and (not -moz-pref('firebar.chrome.roundedContent')) {
-  #sidebar-container[hidden]
-    ~ #sidebar-box[sidebarcommand='firebar_podratic_com-sidebar-action']:not([hidden])
-    ~ #tabbrowser-tabbox
-    > #tabbrowser-tabpanels
-    > :not(.split-view-panel)
-    .browserContainer {
-    border-inline-width: 0 !important;
-    border-start-start-radius: 0 !important;
-    border-start-end-radius: 0 !important;
+  @container style(--firebar-launcher: hidden) {
+    #sidebar-box[sidebarcommand='firebar_podratic_com-sidebar-action']:not([hidden])
+      ~ #tabbrowser-tabbox
+      > #tabbrowser-tabpanels
+      > :not(.split-view-panel)
+      .browserContainer {
+      border-inline-width: 0 !important;
+      border-start-start-radius: 0 !important;
+      border-start-end-radius: 0 !important;
+    }
   }
 }
 
