@@ -62,11 +62,29 @@ sub say_line {
   print join('', @_), "\n";
 }
 
+# Stops with the reason why the system refused an action on a file or a folder. macOS keeps the folder of Firefox from every
+# other app until the person allows it, and it shows no question: the action fails with EPERM.
+sub stop_for_refusal {
+  my ($action) = @_;
+  my ($reason, $is_blocked_by_macos) = ("$!", $^O eq 'darwin' && $!{EPERM});
+  die "Cannot $action: $reason\n" unless $is_blocked_by_macos;
+  die join "\n", (
+    "Cannot $action: $reason",
+    '',
+    'macOS does not let this terminal app use the files of Firefox. To allow it:',
+    '  1. Open System Settings > Privacy & Security > Files & Folders.',
+    '  2. Find the app where you ran this command, such as Terminal, and turn on "Firefox.app" below it.',
+    '  3. Quit the terminal app, open it again, and run the same command.',
+    'The setup page of Firebar has pictures of these steps. You can turn the switch off again after that.',
+    '',
+  );
+}
+
 # Reads the bytes of a file, or returns undef when the file does not exist.
 sub read_file {
   my ($path) = @_;
   return undef unless -e $path;
-  open(my $handle, '<:raw', $path) or die "Cannot read $path: $!\n";
+  open(my $handle, '<:raw', $path) or stop_for_refusal("read $path");
   local $/;
   my $text = <$handle>;
   close($handle);
@@ -76,15 +94,15 @@ sub read_file {
 # Writes the bytes of a file.
 sub write_file {
   my ($path, $text) = @_;
-  open(my $handle, '>:raw', $path) or die "Cannot write $path: $!\n";
-  print {$handle} $text or die "Cannot write $path: $!\n";
-  close($handle) or die "Cannot write $path: $!\n";
+  open(my $handle, '>:raw', $path) or stop_for_refusal("write $path");
+  print {$handle} $text or stop_for_refusal("write $path");
+  close($handle) or stop_for_refusal("write $path");
 }
 
 # Creates a folder, unless it exists.
 sub create_dir {
   my ($dir) = @_;
-  -d $dir or mkdir($dir) or die "Cannot create $dir: $!\n";
+  -d $dir or mkdir($dir) or stop_for_refusal("create $dir");
 }
 
 # Tells whether two texts are the same. Both can be undef.
@@ -151,7 +169,11 @@ sub list_profiles_in {
 sub list_profile_folders {
   my ($root) = @_;
   my $parent = $^O eq 'darwin' ? "$root/Profiles" : $root;
-  opendir(my $handle, $parent) or return ();
+  my $handle;
+  if (!opendir($handle, $parent)) {
+    return () if $!{ENOENT} || $!{ENOTDIR};
+    stop_for_refusal("read $parent");
+  }
   my @names = sort grep { !/^\.\.?$/ } readdir $handle;
   closedir($handle);
   return map { { name => $_, dir => "$parent/$_" } } @names;
@@ -198,7 +220,9 @@ sub is_firefox_open {
 sub check_profile {
   my ($dir) = @_;
   if (is_firefox_open($dir)) {
-    die "Firefox is open with this profile. Close every window of Firefox, then run the same command again.\n";
+    # On macOS, Firefox stays open without a window
+    my $step = $^O eq 'darwin' ? 'Quit Firefox with Command+Q' : 'Close every window of Firefox';
+    die "Firefox is open with this profile. $step, then run the same command again.\n";
   }
   # Files of root in the folder of a person would stop Firefox from saving its settings
   die "The folder belongs to another user. Run the command as that user, without sudo.\n" unless -o $dir;
@@ -277,7 +301,7 @@ sub apply_changes {
       create_dir("$dir/$1") if $change->{path} =~ m{^(.+)/};
       write_file($path, $change->{text});
     } else {
-      unlink($path) or die "Cannot delete $path: $!\n";
+      unlink($path) or stop_for_refusal("delete $path");
     }
     say_line("  - $change->{description}");
   }

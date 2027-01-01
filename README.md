@@ -4,7 +4,7 @@ Firebar is an add-on that shows your tabs in the sidebar of Firefox. These scrip
 
 ## Run it
 
-Install Firebar in Firefox first. Then open a terminal, paste the command, close Firefox, and press Enter.
+Install Firebar in Firefox first. Then open a terminal, paste the command, close Firefox (on macOS, quit it with Command+Q), and press Enter.
 
 Windows, in Windows PowerShell or PowerShell 7:
 
@@ -17,6 +17,8 @@ macOS:
 ```sh
 curl -fsSL https://raw.githubusercontent.com/podratics/firebar-setup/master/install.sh | sh
 ```
+
+macOS 27 keeps the files of Firefox from other apps, and it does not ask you. The command then stops with "Operation not permitted". To allow it, open System Settings > Privacy & Security > Files & Folders, find your terminal app, and turn on "Firefox.app" below it. The switch shows only after the command stopped for the first time. Quit the terminal app, open it again, and run the same command. You can turn the switch off again after that.
 
 Linux, with `curl` or `wget`:
 
@@ -107,7 +109,7 @@ Do not turn off your antivirus program. Do the steps on the setup page of Fireba
 ## Limits
 
 - The script for macOS and Linux needs Perl. macOS and most Linux systems have it.
-- Nobody has tested the script on macOS. The tests run on Windows and on Linux.
+- No automatic test runs the script on macOS. The tests run on Windows and on Linux.
 - On Linux, the script finds the Firefox of the system, of Snap, and of Flatpak. On Windows, it finds the Firefox from the installer and the one of the Microsoft Store. Nobody has tested the one of the Microsoft Store.
 - When the Firefox of the Microsoft Store took a profile from another Firefox, the script does not change that profile.
 - Firefox can rename a part of its window in an update. The styles then stop working for that part.
